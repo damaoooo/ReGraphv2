@@ -1,0 +1,7 @@
+{
+  "source_manifest": "/artifact/rell/workspace/docs/prev-matched-test/shared_candidates/scores/cpu_seed42_v1/rell_oc/talos_gcc/MANIFEST.json",
+  "source_manifest_sha256": "0c87621c3054c08ce32f814025851e538284969fa882fdc4ec0cdc5698e8f479",
+  "expected_embeddings_sha256": "b8be5d15b8cc49a6942f76baa09b1eb01c945c059cfa0c3ccefb3e5f027c4112",
+  "input_dtype": "float32",
+  "model_output_note": "reuse existing normalized stored embeddings; no new bf16 conversion or normalization"
+}

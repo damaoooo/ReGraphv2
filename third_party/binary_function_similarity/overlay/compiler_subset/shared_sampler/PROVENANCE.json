@@ -1,0 +1,21 @@
+{
+  "source": "/artifact/rell/workspace/docs/prev-matched-test/shared_candidates",
+  "original_sha256": {
+    "sample_candidates.py": "018f32337fce96371b2f44f14e5785448bc53529d3084d0152380883e8cfbf2d",
+    "test_candidates.py": "ecb330c3db0d32cca2450d081147a35355527c4ff968e4d0ab1bd57267a76463",
+    "score_candidates.py": "1866e945be4fb47167339be1a55f2a8d146ed58620273496df65ba86de6b0267"
+  },
+  "changes": [
+    "unchanged published full identity keys",
+    "restrict eligibility BEFORE sampling to verified common row IDs",
+    "Pool100 only",
+    "metadata adapter flag; test count wording",
+    "sampling algorithm,seed streams,query budgets,task order and replacement unchanged"
+  ],
+  "scorer_changes": [
+    "Pool100 loop only",
+    "CPU default and hard assertion",
+    "existing frozen embeddings read-only, no training",
+    "Torch2.10.0+cpu; immutable image sha256:ba6e50e1de5392c3e567f73c9894590d5c3bebd0452901a156c1c33026efd2e8"
+  ]
+}

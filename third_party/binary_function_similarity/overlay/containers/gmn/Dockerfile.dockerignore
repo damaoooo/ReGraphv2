@@ -1,0 +1,7 @@
+*
+!containers/gmn/requirements.txt
+!Models/GGSNN-GMN/NeuralNetwork/gnn.py
+!Models/GGSNN-GMN/NeuralNetwork/core
+!Models/GGSNN-GMN/NeuralNetwork/core/**
+!Models/GGSNN-GMN/Preprocessing/*.py
+!containers/gmn/requirements.lock

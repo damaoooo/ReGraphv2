@@ -1,0 +1,7 @@
+*
+!containers/asm2vec/requirements.txt
+!Models/Asm2vec/asm2vec.patch
+!Models/Asm2vec/i2v.py
+!Models/Asm2vec/i2v_preprocessing.py
+!Models/Asm2vec/i2v_preprocessing_serial.py
+!containers/asm2vec/requirements.lock

@@ -1,0 +1,83 @@
+IR/*
+Binaries/*
+IDBs/*
+output
+output_no_cfg
+output_no_ddg
+output_none
+db1_model_no_cfg
+db1_model_no_ddg
+db1_model_none
+/output_*/
+db1_model_*/
+logs_*/
+Tokenizer/output_corpus
+Tokenizer/small_sample_corpus
+
+**/tempCodeRunnerFile.python
+Pretrain/bert_pretrain_output
+
+__pycache__/
+**/__pycache__/
+*.pyc
+*.re
+*.pkl
+*.log
+*.png
+*.svg
+*.ll
+*.npy
+*.bc
+*.dot
+**/build
+
+logs/
+# Slurm job output
+slurm_logs/
+slurm-*.out
+*.err
+# Local backups of regenerated artifacts (the previous version stays in git history)
+Tokenizer/output_tokenizer.bak*/
+
+.idea/
+.vscode/
+
+temp.*
+paper/analysis.ipynb
+*.tmp
+*log.txt
+
+db1_model/
+
+*.pt
+test.py
+
+*.sif
+*.o
+*.i64
+*.eps
+runs/
+/data/
+.venv/
+tmp/
+
+# Local deduplication records, not source artifacts.
+.dedup*
+
+# Weights & Biases run directories
+wandb/
+
+# Local data / experiment workspace (datasets, runs, scores): never committed
+/workspace/
+# Paper PDFs stay local (anonymous review)
+paper/*.pdf
+
+# Local data, experiment outputs and caches (never committed)
+workspace/
+artifact_packages/
+.pytest_cache/
+# Fetched third-party code (third_party/fetch_third_party.sh)
+third_party/binary_function_similarity/src/
+third_party/CLAP/
+third_party/DEJINA/
+experiments/exp/code/clap_dejina/src/

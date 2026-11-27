@@ -1,0 +1,7 @@
+*
+!containers/s2v/requirements.txt
+!Models/GNN-s2v/NeuralNetwork/s2v.py
+!Models/GNN-s2v/NeuralNetwork/core
+!Models/GNN-s2v/NeuralNetwork/core/**
+!Models/GNN-s2v/Preprocessing/*.py
+!containers/s2v/requirements.lock

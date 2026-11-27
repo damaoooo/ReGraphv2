@@ -1,0 +1,4 @@
+*
+!Models/functionsimsearch/functionsimsearch.patch
+!Models/functionsimsearch/fss_simhasher.py
+!containers/fss/prepare.py
