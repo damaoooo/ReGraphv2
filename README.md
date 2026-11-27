@@ -35,6 +35,9 @@ PYTHONPATH=$IDADIR/idalib/python uv run --extra pipeline python Scripts/pipeline
 
 ## Documentation
 
+- `supplement/supplement.pdf` (source `supplement/supplement.tex`): the paper's supplementary material. It covers
+  the `-Oc` passes, query sampling, processing time, all IR edit distances, input truncation of the embedding models,
+  and a Hex-Rays simplification example.
 - `AGENTS.md`: layout, environment, invariants, and which script produced which result. Start here, also when
   working with a coding agent.
 - `PROVENANCE.md`: frozen files and their hashes (`lifter_id`, scorer hash), and how the released code relates to the

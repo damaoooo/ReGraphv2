@@ -1,0 +1,231 @@
+\documentclass[compsoc,conference,letterpaper,10pt,times]{IEEEtran}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=black]{hyperref}
+
+\captionsetup[table]{position=top}
+\captionsetup[lstlisting]{position=top}
+\renewcommand{\lstlistingname}{Code}
+\renewcommand{\thetable}{S\arabic{table}}
+\AtBeginDocument{\renewcommand{\thelstlisting}{S\arabic{lstlisting}}}
+\renewcommand{\thesection}{\Alph{section}}
+
+\lstset{
+  language=C,
+  basicstyle=\ttfamily\footnotesize,
+  numbers=none,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  frame=l,
+  framerule=0.4pt,
+  xleftmargin=1em,
+  framexleftmargin=0.5em,
+  aboveskip=4pt,
+  belowskip=6pt,
+  breaklines=true,
+}
+
+\title{Supplementary Material for\\ Use a Better Input: An Empirical Study of\\ Binary Normalization for Binary Function Similarity Detection}
+\author{\IEEEauthorblockN{Anonymous Author(s)}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Our paper studies binary normalization, which lifts binaries into LLVM IR and re-optimizes the IR before BFSD methods compare them. To stay within the page limit, the paper describes some of its setup and results only briefly. This supplement provides the full material behind them. It lists the passes of \texttt{-Oc} and describes how we sample the queries. It also reports the full processing time, all IR edit distances, and how often the embedding models cut off their input. Finally, it shows with an example how Hex-Rays simplifies code before we lift it. Section, table, and code numbers without the prefix S refer to the paper.
+\end{abstract}
+
+\section{Selection of \texttt{-Oc}}\label{sec:opt_choices}
+
+In Section~3.2.2, we choose \texttt{-Oc} by grouping the LLVM passes into categories, ruling out the categories that do not suit BFSD, and selecting a sequence from the remaining passes. This section lists the selected passes and their order, so that readers can see what \texttt{-Oc} does and reproduce it. Table~\ref{tab:optimization_passes} groups the passes by category and describes what each group does.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Pass categories and the passes that \texttt{-Oc} keeps from each category.}
+  \label{tab:optimization_passes}
+  \small
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.36\textwidth} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{Category} & \textbf{Passes in \texttt{-Oc}} & \textbf{Effect} \\
+    \midrule
+    Memory promotion & \texttt{sroa}, \texttt{mem2reg} & Keep values in registers instead of stack slots, which removes loads and stores. \\
+    Control flow cleanup & \texttt{simplifycfg}, \texttt{jump-threading} & Merge basic blocks and remove redundant branches. \\
+    Scalar simplification & \texttt{early-cse}, \texttt{sccp}, \texttt{correlated-propagation}, \texttt{reassociate}, \texttt{gvn} & Propagate constants, remove repeated computations, and put expressions in a fixed order. \\
+    Dead code elimination & \texttt{dce}, \texttt{bdce}, \texttt{adce} & Remove instructions whose results are never used. \\
+    Loop transformation & None & Excluded, because these passes restructure loops. \\
+    Interprocedural & None & Excluded, because these passes move code across functions. \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+The order of the passes also affects the resulting IR, so we fix it. \texttt{-Oc} runs \texttt{sroa}, \texttt{mem2reg}, \texttt{simplifycfg}, \texttt{early-cse}, \texttt{sccp}, \texttt{correlated-propagation}, \texttt{jump-threading}, \texttt{simplifycfg}, \texttt{reassociate}, \texttt{gvn}, \texttt{dce}, \texttt{bdce}, \texttt{adce}, and \texttt{simplifycfg} in this order. We run \texttt{simplifycfg} three times, because the passes before each run leave new branches and blocks to clean up.
+
+\section{Queries and Candidate Pools}\label{sec:supp_pools}
+
+In Section~3.3.3, we rank each query against a candidate pool that contains one positive and many negatives, with pools of 100 and 10,000 candidates. This section describes how we build these pools and gives the number of queries per task, so that readers can judge the scale of the evaluation and reproduce it. All methods use the same test functions and the same frozen candidate lists. Dataset-1-test contains 464,949 functions in 26,574 groups, where a group holds all builds of one source function. coreutils contains 45,707 functions in 1,858 groups.
+
+For each task, we sample up to 100,000 queries with the NumPy PCG64 generator and seed 42. Each query has one positive from its own group. Its negatives are drawn with replacement from the other groups. Table~\ref{tab:supp_queries} lists the number of queries per task. On coreutils, the tasks have fewer queries, because the pool is smaller and not every function has a valid positive for every task.
+
+\begin{table}[tb]
+  \centering
+  \caption{Number of queries per task.}
+  \label{tab:supp_queries}
+  \footnotesize
+  \begin{tabular}{lrrrr}
+    \toprule
+    \textbf{Dataset} & \textbf{XA} & \textbf{XO} & \textbf{XC} & \textbf{XM} \\
+    \midrule
+    Dataset-1-test & 100{,}000 & 100{,}000 & 100{,}000 & 100{,}000 \\
+    coreutils & 42{,}448 & 41{,}731 & 34{,}048 & 45{,}707 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+DeJina reads the pseudocode of Hex-Rays, and 441 of the 1,021,312 decompilations fail. We therefore evaluate DeJina on the same candidate lists, but only on the functions that have pseudocode for both inputs. This leaves 464,584 functions in Dataset-1-test and 45,647 functions in coreutils. All other methods use the full pools.
+
+\section{Processing Time}\label{sec:supp_time}
+
+In Section~4.1, we report that the medians of the four pipeline stages add up to about 20 seconds per binary, and we note that a few very large binaries take hours to lift. This section provides the mean, the maximum, and the total CPU time of each stage, so that readers can estimate the full cost of running the pipeline. We process each binary in a single process on one CPU core of a server with two AMD EPYC 9654 processors. Table~\ref{tab:supp_time} lists these numbers together with the median.
+
+\begin{table}[tb]
+  \centering
+  \caption{Processing time per binary for each stage, and the total CPU time over all binaries.}
+  \label{tab:supp_time}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{llrrrr}
+    \toprule
+    \textbf{Dataset} & \textbf{Stage} & \textbf{Median (s)} & \textbf{Mean (s)} & \textbf{Max (s)} & \textbf{Total (h)} \\
+    \midrule
+    Dataset-1 & IDA analysis & 1.6 & 17.8 & 1{,}194 & 27.2 \\
+     & Lifting & 10.3 & 289.0 & 28{,}614 & 440.2 \\
+     & Re-optimization & 3.6 & 5.3 & 39 & 8.1 \\
+     & Recompilation & 6.4 & 10.5 & 62 & 16.0 \\
+    \midrule
+    coreutils & IDA analysis & 0.5 & 2.8 & 133 & 5.2 \\
+     & Lifting & 5.4 & 40.0 & 10{,}178 & 76.2 \\
+     & Re-optimization & 5.3 & 5.2 & 8 & 9.9 \\
+     & Recompilation & 9.1 & 8.4 & 10 & 15.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The mean is much larger than the median, because most binaries take seconds but a few take hours to lift. Examples are \texttt{libclamav} in Dataset-1 and hash utilities such as \texttt{sha512sum} in coreutils. Lifting is therefore the most expensive stage, whereas re-optimization and recompilation take only seconds per binary. In total, the pipeline takes 491.5 CPU hours on Dataset-1 and 107.2 CPU hours on coreutils.
+
+\section{IR Edit Distance}\label{sec:ir_distance}
+
+In Section~4.3, we describe how each re-optimization level changes the IR edit distance and quote a few mean distances from Dataset-1. This section provides the mean and standard deviation for every level, task, and dataset in Table~\ref{tab:irnorm}, so that readers can check that the pattern holds across tasks and on coreutils. In both datasets, \texttt{-Oc} mainly increases the distance between different functions, while the distance between builds of the same function changes little. The standard levels \texttt{-O1} to \texttt{-O3} also increase the distance between different functions, but they increase the distance between builds of the same function as well.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Mean and standard deviation of the IR edit distance under each re-optimization level. The first four columns give the distance between two builds of the same function in each task, and the last column gives the distance between two different functions.}
+  \label{tab:irnorm}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+     & \multicolumn{4}{c}{\textbf{Same function}} & \textbf{Different} \\
+    \cmidrule(lr){2-5}
+    \textbf{Level} & \textbf{XA} & \textbf{XO} & \textbf{XC} & \textbf{XM} & \textbf{functions} \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Dataset-1}} \\
+    \texttt{-O0} & 0.256 $\pm$ 0.223 & 0.148 $\pm$ 0.221 & 0.246 $\pm$ 0.234 & 0.343 $\pm$ 0.238 & 0.782 $\pm$ 0.147 \\
+    \texttt{-O1} & 0.389 $\pm$ 0.349 & 0.208 $\pm$ 0.319 & 0.317 $\pm$ 0.338 & 0.462 $\pm$ 0.341 & 0.869 $\pm$ 0.124 \\
+    \texttt{-O2} & 0.390 $\pm$ 0.350 & 0.207 $\pm$ 0.320 & 0.317 $\pm$ 0.339 & 0.462 $\pm$ 0.341 & 0.869 $\pm$ 0.124 \\
+    \texttt{-O3} & 0.392 $\pm$ 0.351 & 0.209 $\pm$ 0.322 & 0.319 $\pm$ 0.340 & 0.464 $\pm$ 0.342 & 0.870 $\pm$ 0.124 \\
+    \texttt{-Os} & 0.347 $\pm$ 0.331 & 0.187 $\pm$ 0.301 & 0.284 $\pm$ 0.318 & 0.428 $\pm$ 0.326 & 0.858 $\pm$ 0.122 \\
+    \texttt{-Oz} & 0.315 $\pm$ 0.315 & 0.175 $\pm$ 0.285 & 0.272 $\pm$ 0.303 & 0.403 $\pm$ 0.312 & 0.853 $\pm$ 0.118 \\
+    \texttt{-Oc} & 0.224 $\pm$ 0.233 & 0.140 $\pm$ 0.227 & 0.256 $\pm$ 0.256 & 0.355 $\pm$ 0.262 & 0.857 $\pm$ 0.114 \\
+    \midrule
+    \multicolumn{6}{l}{\textit{coreutils}} \\
+    \texttt{-O0} & 0.274 $\pm$ 0.221 & 0.193 $\pm$ 0.246 & 0.263 $\pm$ 0.241 & 0.341 $\pm$ 0.252 & 0.789 $\pm$ 0.144 \\
+    \texttt{-O1} & 0.315 $\pm$ 0.278 & 0.219 $\pm$ 0.293 & 0.323 $\pm$ 0.302 & 0.397 $\pm$ 0.311 & 0.866 $\pm$ 0.111 \\
+    \texttt{-O2} & 0.315 $\pm$ 0.280 & 0.217 $\pm$ 0.293 & 0.322 $\pm$ 0.302 & 0.396 $\pm$ 0.312 & 0.866 $\pm$ 0.111 \\
+    \texttt{-O3} & 0.317 $\pm$ 0.281 & 0.218 $\pm$ 0.293 & 0.323 $\pm$ 0.303 & 0.398 $\pm$ 0.313 & 0.867 $\pm$ 0.111 \\
+    \texttt{-Os} & 0.290 $\pm$ 0.265 & 0.200 $\pm$ 0.274 & 0.296 $\pm$ 0.281 & 0.375 $\pm$ 0.295 & 0.860 $\pm$ 0.112 \\
+    \texttt{-Oz} & 0.270 $\pm$ 0.253 & 0.191 $\pm$ 0.263 & 0.283 $\pm$ 0.273 & 0.360 $\pm$ 0.287 & 0.856 $\pm$ 0.115 \\
+    \texttt{-Oc} & 0.256 $\pm$ 0.245 & 0.186 $\pm$ 0.259 & 0.279 $\pm$ 0.273 & 0.360 $\pm$ 0.282 & 0.862 $\pm$ 0.119 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Input Length of the Embedding Models}\label{sec:supp_trunc}
+
+In Section~4.4, we compare off-the-shelf embedding models that read the assembly with the same models reading the normalized IR. These models read at most 2,048 tokens of each input and cut off the rest. Since the assembly and the IR of a function have different lengths, the cutoff may remove more of one input than of the other. This section reports how often each input is cut off, so that readers can judge whether the cutoff affects the comparison.
+
+\begin{table}[tb]
+  \centering
+  \caption{Share of functions longer than 2,048 tokens for Qwen3-Embedding.}
+  \label{tab:supp_trunc}
+  \footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    \textbf{Dataset} & \textbf{Assembly} & \textbf{\texttt{-Oc} IR} \\
+    \midrule
+    Dataset-1-test & 13.7\% & 22.9\% \\
+    coreutils & 11.0\% & 25.3\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:supp_trunc} lists the share of functions that Qwen3-Embedding cuts off. Its three models use the same tokenizer, so they cut off the same functions. For Jina code embeddings and CodeXEmbed, the share ranges from 10\% to 14\% for the assembly and from 20\% to 27\% for the \texttt{-Oc} IR across models and datasets. In every case, the IR is cut off more often than the assembly. The cutoff therefore puts the IR at a disadvantage, and the IR still performs much better.
+
+
+\section{Optimization in the Hex-Rays Decompiler}\label{sec:decompiler_opt}
+
+In Section~4.6, the ablation separates the optimization of Hex-Rays from lifting, and we state that Hex-Rays simplifies its microcode before we lift it. This section provides an example of this simplification, so that readers can see why the \texttt{-O0} input is more than a plain translation of the machine code. Our lifter builds LLVM IR from the microcode of Hex-Rays~\cite{guilfanov2018microcode}. Before we lift a function, Hex-Rays applies constant propagation, copy propagation, and dead-store elimination, and it removes unreachable branches. As a result, even the \texttt{-O0} IR, to which we apply no further optimization, is already simplified.
+
+Code~\ref{code:hexrays_source} shows a small function, \texttt{branch\_fold}. It sets \texttt{flag} to 1, tests it, and returns either \mbox{\texttt{a + 1}} or \mbox{\texttt{a - 1}}. Code~\ref{code:hexrays_opt} shows the function compiled with \texttt{gcc -O0} for x86-64. The assembly keeps the assignment, the comparison, and both branches. In contrast, the IR that we lift from the microcode contains only \mbox{\texttt{a + 1}}, although no LLVM pass has run yet. Hex-Rays has already propagated the constant and removed the unreachable branch. For this reason, the + Lifting input of the ablation is lifted from the microcode before Hex-Rays optimizes it.
+
+\begin{lstlisting}[caption={Source code of \texttt{branch\_fold}.},label=code:hexrays_source]
+int branch_fold(int a) {
+    int flag = 1;
+    if (flag)
+        return a + 1;
+    return a - 1;
+}
+\end{lstlisting}
+
+\begin{center}
+\begin{minipage}{\columnwidth}
+\captionsetup{type=lstlisting}
+\captionof{lstlisting}{\texttt{branch\_fold} compiled with \texttt{gcc -O0} for x86-64. The left side shows the assembly, and the right side shows the IR lifted from the Hex-Rays microcode before any LLVM pass. Both listings are abridged.}
+\label{code:hexrays_opt}
+\begin{minipage}[t]{0.48\columnwidth}
+\begin{lstlisting}[language={},basicstyle=\ttfamily\scriptsize,xleftmargin=0.6em]
+MOV [RBP-0x14], EDI
+MOV [RBP-0x4], 1
+CMP [RBP-0x4], 0
+JE  else
+MOV EAX, [RBP-0x14]
+ADD EAX, 1
+JMP end
+else:
+MOV EAX, [RBP-0x14]
+SUB EAX, 1
+end:
+RET
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\columnwidth}
+\begin{lstlisting}[language={},basicstyle=\ttfamily\scriptsize,xleftmargin=0.6em]
+%1 = load i32, ptr %a1
+%2 = add i32 %1, 1
+%3 = zext i32 %2 to i64
+ret i64 %3
+\end{lstlisting}
+\end{minipage}
+\end{minipage}
+\end{center}
+
+\bibliographystyle{IEEEtranN}
+\bibliography{biblio}
+
+\end{document}
